@@ -130,7 +130,7 @@ describe("AI Intake validation & safety", () => {
   });
 
   it("18. computes a positive conservative worst-case cost reservation for budget safety", () => {
-    const estimate = estimateWorstCaseIntakeCostUsd("a".repeat(2000), "gemini-2.5-flash-lite");
+    const estimate = estimateWorstCaseIntakeCostUsd("a".repeat(2000), "gemini-3.5-flash-lite");
     expect(estimate).toBeGreaterThan(0);
     expect(estimate).toBeLessThan(0.05);
   });

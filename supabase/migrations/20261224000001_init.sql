@@ -165,7 +165,14 @@ begin
 end;
 $$;
 
--- Restrict RPC execution strictly to service_role
+-- Restrict table and RPC execution strictly to service_role
+-- (required when Supabase's "Grant API access to new tables automatically" is disabled)
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.reports to service_role;
+grant select, insert, update, delete on table public.leads to service_role;
+grant select, insert, update, delete on table public.rate_limits to service_role;
+grant select, insert, update, delete on table public.llm_usage to service_role;
+
 revoke all on function public.check_and_increment_rate_limit(text, text, integer, integer) from public, anon, authenticated;
 revoke all on function public.reserve_llm_budget(date, numeric, numeric) from public, anon, authenticated;
 revoke all on function public.reconcile_llm_budget(date, numeric, numeric) from public, anon, authenticated;

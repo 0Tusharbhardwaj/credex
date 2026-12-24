@@ -4,7 +4,7 @@ AI is used in **exactly one place** in TokenTrim: converting plain-English workl
 
 ## Model & runtime configuration
 
-- **Default model:** `gemini-2.5-flash-lite` (`LLM_INTAKE_MODEL`)
+- **Default model:** `gemini-3.5-flash-lite` (`LLM_INTAKE_MODEL`, updated from `gemini-2.5-flash-lite` after live API verification returned 404 for new keys)
 - **Temperature:** `0`
 - **Output mode:** `responseMimeType: "application/json"`
 - **Max output tokens:** `1,200`

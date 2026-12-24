@@ -13,7 +13,7 @@ flowchart LR
     ReportsAPI["POST /api/reports & GET /api/reports/[slug]"]
     LeadsAPI["POST /api/leads"]
     OG["/report/[slug]/opengraph-image"]
-    Gemini["Gemini REST API (gemini-2.5-flash-lite)"]
+    Gemini["Gemini REST API (gemini-3.5-flash-lite)"]
     Supabase[("Supabase PostgreSQL\n(reports, leads, rate_limits, llm_usage)")]
     Resend["Resend Email API"]
 
@@ -66,13 +66,13 @@ flowchart LR
 - **Tailwind CSS v4 + Lucide + Recharts:** Crisp financial aesthetic without heavy component frameworks or prebuilt dashboard templates. Recharts is dynamically imported (`ssr: false`) on the results view so the landing page ships minimal JS.
 - **Zod:** Shared validation contracts across client forms, AI intake parsing, and server API endpoints.
 - **Supabase PostgreSQL:** Managed Postgres supporting atomic row-level locks (`FOR UPDATE`) required for strict distributed `$5/day` budget enforcement, plus RLS isolating private lead records.
-- **Gemini 2.5 Flash-Lite via REST `fetch`:** Ultra-low cost (`$0.10/$0.40` per 1M tokens) for extraction, zero heavy SDK dependency, exact `AbortSignal` timeouts, and transparent token usage accounting.
+- **Gemini 3.5 Flash-Lite via REST `fetch`:** Low cost (`$0.30/$2.50` per 1M tokens) for extraction, zero heavy SDK dependency, exact `AbortSignal` timeouts, and transparent token usage accounting.
 - **Resend:** Clean transactional email API with explicit error reporting so delivery failures are never masked.
 
 ## Bounding LLM cost & latency
 
 - **Cost:** Worst-case token reservation before every call (`$5/day` hard shared cap, `fail-closed` when DB unavailable), `2,000`-char input limit, `1,200` max output tokens, `temperature: 0`, and `10 req/hr/IP` rate limiting.
-- **Latency:** Compact system prompt, lightweight extraction model (`gemini-2.5-flash-lite`), `12s` hard timeout, and immediate manual-form fallback if slow or failing.
+- **Latency:** Compact system prompt, lightweight extraction model (`gemini-3.5-flash-lite`), `12s` hard timeout, and immediate manual-form fallback if slow or failing.
 - **Prompt injection defense:** User input is wrapped in `<user_workload>` tags with closing-tag escaping, strictly separated via `systemInstruction`, and stripped of access to secrets/DB/tools.
 
 ## Security architecture

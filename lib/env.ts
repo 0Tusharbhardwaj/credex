@@ -7,7 +7,7 @@ export function getServerConfig() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim() || "";
-  const intakeModel = process.env.LLM_INTAKE_MODEL?.trim() || "gemini-2.5-flash-lite";
+  const intakeModel = process.env.LLM_INTAKE_MODEL?.trim() || "gemini-3.5-flash-lite";
   const parsedBudget = Number(process.env.LLM_DAILY_BUDGET_USD ?? "5");
   const dailyBudgetUsd =
     Number.isFinite(parsedBudget) && parsedBudget > 0 && parsedBudget <= 5

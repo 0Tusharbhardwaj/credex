@@ -42,7 +42,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional | Reserved for public config (server uses service role) |
 | `SUPABASE_SERVICE_ROLE_KEY` | For persistence | Server-only key for `reports`, `leads`, `rate_limits`, and `llm_usage` |
 | `GEMINI_API_KEY` | For AI intake | Server-only Gemini API key used solely by `POST /api/intake` |
-| `LLM_INTAKE_MODEL` | Optional | Defaults to `gemini-2.5-flash-lite` |
+| `LLM_INTAKE_MODEL` | Optional | Defaults to `gemini-3.5-flash-lite` |
 | `LLM_DAILY_BUDGET_USD` | Optional | Hard shared daily cap (clamped max `5` USD) |
 | `RESEND_API_KEY` | For emails | Server-only Resend API key |
 | `EMAIL_FROM` | For emails | Verified sender address (e.g., `TokenTrim <reports@yourdomain.com>`) |

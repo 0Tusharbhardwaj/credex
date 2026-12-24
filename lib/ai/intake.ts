@@ -9,19 +9,40 @@ export const INTAKE_MAX_INPUT_CHARS = 2000;
 export const INTAKE_MAX_OUTPUT_TOKENS = 1200;
 export const INTAKE_TIMEOUT_MS = 12_000;
 
-/** Conservative worst-case input tokens estimate (1 token ≈ 3 chars + system prompt). */
+/**
+ * Fallback pricing for the intake extraction model when not listed in the main
+ * comparison registry (e.g. `gemini-3.5-flash-lite`: $0.30 input / $2.50 output per 1M).
+ * Source: https://ai.google.dev/gemini-api/docs/pricing (checked 2026-12-24).
+ */
+const INTAKE_MODEL_FALLBACK_RATES: Record<string, { inputPer1M: number; outputPer1M: number }> = {
+  "gemini-3.5-flash-lite": { inputPer1M: 0.3, outputPer1M: 2.5 },
+  "gemini-2.5-flash-lite": { inputPer1M: 0.1, outputPer1M: 0.4 },
+};
+
+function getIntakeModelRates(modelId: string): { inputPer1M: number; outputPer1M: number } {
+  const fromRegistry = getModelById(modelId);
+  if (fromRegistry) {
+    return { inputPer1M: fromRegistry.inputPer1M, outputPer1M: fromRegistry.outputPer1M };
+  }
+  return (
+    INTAKE_MODEL_FALLBACK_RATES[modelId] ??
+    INTAKE_MODEL_FALLBACK_RATES["gemini-3.5-flash-lite"]!
+  );
+}
+
+/** Conservative worst-case input tokens estimate (1 token ≈ 2 chars + system prompt). */
 export function estimateWorstCaseIntakeCostUsd(
   inputText: string,
   modelId: string,
 ): number {
-  const model = getModelById(modelId) ?? getModelById("gemini-2.5-flash-lite")!;
+  const rates = getIntakeModelRates(modelId);
   // System prompt ~650 tokens + user text conservatively at 2 chars/token + overhead
   const estInputTokens = Math.ceil(inputText.length / 2) + 900;
   // Output tokens + potential thinking tokens conservatively buffered 2x
   const estMaxOutputTokens = INTAKE_MAX_OUTPUT_TOKENS * 2;
   const cost =
-    (estInputTokens * model.inputPer1M +
-      estMaxOutputTokens * model.outputPer1M) /
+    (estInputTokens * rates.inputPer1M +
+      estMaxOutputTokens * rates.outputPer1M) /
     1_000_000;
   // Minimum floor of $0.002 to stay conservative against micro-rounding
   return Math.max(0.002, Math.ceil(cost * 1_000_000) / 1_000_000);
@@ -244,9 +265,9 @@ export async function callGeminiIntake(
     (payload.usageMetadata?.candidatesTokenCount ?? 0) +
     (payload.usageMetadata?.thoughtsTokenCount ?? 0);
 
-  const modelSpec = getModelById(modelId) ?? getModelById("gemini-2.5-flash-lite")!;
+  const rates = getIntakeModelRates(modelId);
   const actualCostUsd =
-    (promptTokens * modelSpec.inputPer1M + outputTokens * modelSpec.outputPer1M) /
+    (promptTokens * rates.inputPer1M + outputTokens * rates.outputPer1M) /
     1_000_000;
 
   return {
