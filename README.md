@@ -7,8 +7,17 @@ TokenTrim is a free, deterministic LLM cost auditing and optimization platform b
 ## Live URL & Demo
 
 - **Live deployment:** https://credex-blush.vercel.app
-- **Demo video:** *Pending recording after live deployment.*
-- **Screenshots:** *Pending capture from deployed app into `public/screenshots/` (landing page, workload builder, results & waterfall chart).*
+- **Demo video:** https://drive.google.com/drive/folders/13LEt2exV3tCKGiiPy_Cy_ZWFd9Igwijn?usp=sharing
+
+## Screenshots
+
+| Landing Page | Workload Builder (Sample Loaded) |
+|---|---|
+| ![TokenTrim Landing Page](public/screenshots/landing.png) | ![TokenTrim Workload Builder](public/screenshots/workload-builder.png) |
+
+| Verified Pricing Registry (`/methodology`) | Green GitHub Actions CI |
+|---|---|
+| ![TokenTrim Methodology and Pricing Table](public/screenshots/methodology.png) | ![TokenTrim Green GitHub Actions CI](public/screenshots/ci-green.png) |
 
 ## Features
 
