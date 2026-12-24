@@ -99,9 +99,15 @@ export function ReportView({
 }: ReportViewProps) {
   const [options, setOptions] = useState<OptimizationOptions>(initialOptions);
   const [slug, setSlug] = useState<string | null>(initialSlug);
+  const [savedOptionsKey, setSavedOptionsKey] = useState<string | null>(
+    initialSlug ? JSON.stringify(initialOptions) : null,
+  );
   const [savingLink, setSavingLink] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const currentOptionsKey = JSON.stringify(options);
+  const isSlugFresh = Boolean(slug && savedOptionsKey === currentOptionsKey);
 
   // Recalculate deterministically whenever simulator toggles change
   const report = useMemo(() => {
@@ -121,8 +127,8 @@ export function ReportView({
   }
 
   async function ensureSaved(): Promise<string | null> {
-    if (slug && !isPublicSnapshot) return slug;
-    if (isPublicSnapshot && initialSlug) return initialSlug;
+    // Reuse existing slug only when the simulator toggles still match the saved snapshot
+    if (slug && savedOptionsKey === currentOptionsKey) return slug;
     setSavingLink(true);
     setSaveError(null);
     try {
@@ -140,6 +146,7 @@ export function ReportView({
         return null;
       }
       setSlug(payload.slug);
+      setSavedOptionsKey(currentOptionsKey);
       return payload.slug;
     } catch {
       setSaveError("Network error while saving report.");
@@ -249,7 +256,7 @@ export function ReportView({
         </div>
       </div>
 
-      {slug && !isPublicSnapshot && (
+      {slug && !isPublicSnapshot && isSlugFresh && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#DCE2D5] bg-[#FFFFFF] px-4 py-2.5 text-xs">
           <div className="flex items-center gap-2 text-[#3D5245]">
             <Link2 className="h-3.5 w-3.5 text-[#547663]" aria-hidden="true" />
@@ -442,7 +449,7 @@ export function ReportView({
       <LeadCaptureCard
         conversionTier={report.conversionTier}
         monthlySavings={report.monthlySavings}
-        reportSlug={slug}
+        reportSlug={isSlugFresh ? slug : null}
         onEnsureSaved={ensureSaved}
         consultationUrl={consultationUrl}
       />

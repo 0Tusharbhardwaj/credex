@@ -2,7 +2,7 @@ import type { WorkloadLine } from "@/lib/schemas/workload";
 
 /**
  * Realistic sample workload representing a typical Series A SaaS team
- * spending ~$5,800+/mo on unoptimized LLM API calls.
+ * spending ~$4,465/mo on unoptimized LLM API calls (list pricing verified 2026-12-24).
  * Clearly labeled as sample data wherever displayed.
  */
 export const SAMPLE_WORKLOADS: WorkloadLine[] = [
