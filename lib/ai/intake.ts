@@ -6,8 +6,18 @@ import {
 } from "@/lib/schemas/workload";
 
 export const INTAKE_MAX_INPUT_CHARS = 2000;
-export const INTAKE_MAX_OUTPUT_TOKENS = 1200;
-export const INTAKE_TIMEOUT_MS = 12_000;
+export const INTAKE_MAX_OUTPUT_TOKENS = 2048;
+export const INTAKE_TIMEOUT_MS = 15_000;
+
+export class IntakeError extends Error {
+  constructor(
+    public readonly reason: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "IntakeError";
+  }
+}
 
 /**
  * Fallback pricing for the intake extraction model when not listed in the main
@@ -134,9 +144,10 @@ export function validateAndSanitizeIntakeJson(rawJson: unknown): {
 } {
   const parsed = intakeResponseSchema.safeParse(rawJson);
   if (!parsed.success) {
+    const firstPath = parsed.error.issues[0]?.path?.join(".") || "root";
     return {
       ok: false,
-      error: "AI response did not match the required workload schema.",
+      error: `AI response did not match the required workload schema (${firstPath}).`,
     };
   }
 
@@ -206,35 +217,48 @@ export async function callGeminiIntake(
 ): Promise<GeminiIntakeCallResult> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(INTAKE_TIMEOUT_MS),
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: INTAKE_SYSTEM_PROMPT }],
-      },
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: buildIntakeUserPrompt(description) }],
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(INTAKE_TIMEOUT_MS),
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: INTAKE_SYSTEM_PROMPT }],
         },
-      ],
-      generationConfig: {
-        temperature: 0,
-        maxOutputTokens: INTAKE_MAX_OUTPUT_TOKENS,
-        responseMimeType: "application/json",
-      },
-    }),
-  });
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: buildIntakeUserPrompt(description) }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0,
+          maxOutputTokens: INTAKE_MAX_OUTPUT_TOKENS,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === "TimeoutError";
+    throw new IntakeError(
+      isTimeout ? "timeout" : "network_error",
+      isTimeout ? "Gemini request timed out." : "Failed to reach Gemini API.",
+    );
+  }
 
   if (!response.ok) {
-    throw new Error(`Gemini API returned status ${response.status}.`);
+    throw new IntakeError(
+      `upstream_status_${response.status}`,
+      `Gemini API returned status ${response.status}.`,
+    );
   }
 
   const payload = (await response.json()) as {
     candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
+      finishReason?: string;
+      content?: { parts?: Array<{ text?: string; thought?: boolean }> };
     }>;
     usageMetadata?: {
       promptTokenCount?: number;
@@ -243,21 +267,32 @@ export async function callGeminiIntake(
     };
   };
 
-  const text = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) {
-    throw new Error("Empty response from intake model.");
+  const parts = payload.candidates?.[0]?.content?.parts ?? [];
+  const rawText =
+    parts.find((p) => !p.thought && typeof p.text === "string")?.text ??
+    parts.find((p) => typeof p.text === "string")?.text;
+  if (!rawText) {
+    const finish = payload.candidates?.[0]?.finishReason || "none";
+    throw new IntakeError("empty_response", `Empty response from intake model (${finish}).`);
   }
+
+  const cleanedText = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
 
   let parsedJson: unknown;
   try {
-    parsedJson = JSON.parse(text);
+    parsedJson = JSON.parse(cleanedText);
   } catch {
-    throw new Error("Intake model returned invalid JSON.");
+    const finish = payload.candidates?.[0]?.finishReason || "unknown";
+    throw new IntakeError("invalid_json", `Intake model returned invalid JSON (finish=${finish}).`);
   }
 
   const validated = validateAndSanitizeIntakeJson(parsedJson);
   if (!validated.ok) {
-    throw new Error(validated.error);
+    throw new IntakeError("schema_mismatch", validated.error);
   }
 
   const promptTokens = payload.usageMetadata?.promptTokenCount ?? 0;

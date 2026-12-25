@@ -134,4 +134,30 @@ describe("AI Intake validation & safety", () => {
     expect(estimate).toBeGreaterThan(0);
     expect(estimate).toBeLessThan(0.05);
   });
+
+  it("19. tolerates null notes and null warnings from LLM JSON output", () => {
+    const res = validateAndSanitizeIntakeJson({
+      workloads: [
+        {
+          name: "Support bot",
+          provider: "openai",
+          modelId: "gpt-4o",
+          monthlyRequests: 40_000,
+          avgInputTokens: 1_500,
+          avgOutputTokens: 300,
+          taskType: "chat",
+          qualityRequirement: "good_enough_is_fine",
+          repeatedPrefixPct: 50,
+          batchEligiblePct: 0,
+          fieldSources: validFieldSources,
+          notes: null,
+        },
+      ],
+      warnings: null,
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.data.warnings).toEqual([]);
+    }
+  });
 });

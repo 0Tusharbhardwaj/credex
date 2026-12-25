@@ -170,14 +170,19 @@ export const intakeWorkloadDraftSchema = z.object({
   repeatedPrefixPct: z.number().finite().min(0).max(95).nullable(),
   batchEligiblePct: z.number().finite().min(0).max(100).nullable(),
   fieldSources: intakeFieldSourcesSchema,
-  notes: z.string().max(300).optional(),
+  notes: z.string().max(300).nullable().optional(),
 });
 
 export type IntakeWorkloadDraft = z.infer<typeof intakeWorkloadDraftSchema>;
 
 export const intakeResponseSchema = z.object({
   workloads: z.array(intakeWorkloadDraftSchema).min(1).max(10),
-  warnings: z.array(z.string().max(240)).max(10).default([]),
+  warnings: z
+    .array(z.string().max(240))
+    .max(10)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? []),
 });
 
 export type IntakeResponse = z.infer<typeof intakeResponseSchema>;

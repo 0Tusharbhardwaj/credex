@@ -6,8 +6,13 @@
 export function getServerConfig() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
-  const geminiApiKey = process.env.GEMINI_API_KEY?.trim() || "";
-  const intakeModel = process.env.LLM_INTAKE_MODEL?.trim() || "gemini-3.5-flash-lite";
+  const rawIntakeModel = (process.env.LLM_INTAKE_MODEL?.trim() || "gemini-3.5-flash-lite").replace(/^["']|["']$/g, "");
+  // Gemini 2.5 Flash-Lite returns 404 for new API keys; map transparently to current successor
+  const intakeModel =
+    rawIntakeModel === "gemini-2.5-flash-lite"
+      ? "gemini-3.5-flash-lite"
+      : rawIntakeModel;
+  const geminiApiKey = (process.env.GEMINI_API_KEY?.trim() || "").replace(/^["']|["']$/g, "");
   const parsedBudget = Number(process.env.LLM_DAILY_BUDGET_USD ?? "5");
   const dailyBudgetUsd =
     Number.isFinite(parsedBudget) && parsedBudget > 0 && parsedBudget <= 5

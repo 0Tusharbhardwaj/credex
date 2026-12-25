@@ -4,6 +4,7 @@ import { intakeRequestSchema } from "@/lib/schemas/workload";
 import {
   callGeminiIntake,
   estimateWorstCaseIntakeCostUsd,
+  IntakeError,
 } from "@/lib/ai/intake";
 import {
   reconcileDailyLlmBudget,
@@ -139,11 +140,13 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     // Do NOT release the reservation on uncertain/timeout failures so the cap remains strictly safe.
-    console.error("[intake] failed:", err instanceof Error ? err.message : "unknown");
+    const reason = err instanceof IntakeError ? err.reason : "unexpected_error";
+    console.error("[intake] failed:", reason, err instanceof Error ? err.message : "unknown");
     return NextResponse.json(
       {
         error: "We could not reliably parse that description into workloads. Please enter or edit your workloads manually.",
         code: "intake_failed",
+        reason,
         manualFallback: true,
       },
       { status: 502 },
